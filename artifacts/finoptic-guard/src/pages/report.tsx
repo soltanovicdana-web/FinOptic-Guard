@@ -531,8 +531,17 @@ export default function ReportPage() {
             ) : (
               <div style={{ height: Math.min(300, Math.max(90, barData.length * 48 + 36)) }}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={barData} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} vertical={true} />
+                  <BarChart
+                    data={barData}
+                    layout="vertical"
+                    margin={{ top: 4, right: 20, left: 8, bottom: 4 }}
+                  >
+                    <CartesianGrid
+                      strokeDasharray="3 3"
+                      stroke="hsl(var(--border))"
+                      horizontal={false}
+                      vertical={true}
+                    />
                     <XAxis
                       type="number"
                       stroke="hsl(var(--muted-foreground))"
@@ -544,15 +553,32 @@ export default function ReportPage() {
                     <YAxis
                       dataKey="name"
                       type="category"
-                      width={160}
+                      width={175}
                       stroke="hsl(var(--muted-foreground))"
                       tick={{ fontSize: 10 }}
-                      tickFormatter={(v: string) => v.length > 22 ? "…" + v.slice(-21) : v}
+                      tickFormatter={(v: string) =>
+                        v.length > 20 ? v.slice(0, 20) + "..." : v
+                      }
                     />
                     <Tooltip
-                      contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))", fontSize: 12 }}
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        borderColor: "hsl(var(--border))",
+                        color: "hsl(var(--foreground))",
+                        fontSize: 12,
+                      }}
+                      formatter={(value: number, _name: string, props: { payload?: { name?: string } }) => [
+                        `${value} issue${value !== 1 ? "s" : ""}`,
+                        props.payload?.name ?? "",
+                      ]}
                     />
-                    <Bar dataKey="count" fill="#ff2d55" radius={[0, 4, 4, 0]} label={false} maxBarSize={36} />
+                    <Bar
+                      dataKey="count"
+                      fill="#ff2d55"
+                      radius={[0, 4, 4, 0]}
+                      label={false}
+                      maxBarSize={36}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -564,14 +590,14 @@ export default function ReportPage() {
             <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-6">
               Issues by Category
             </h3>
-            {pieData.length === 0 ? (
+            {pieData.filter(d => d.value > 0).length === 0 ? (
               <div className="h-64 flex items-center justify-center text-muted-foreground text-sm">No issues found</div>
             ) : (
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
                     <Pie
-                      data={pieData}
+                      data={pieData.filter(d => d.value > 0)}
                       cx="50%"
                       cy="50%"
                       innerRadius={55}
@@ -579,13 +605,26 @@ export default function ReportPage() {
                       paddingAngle={4}
                       dataKey="value"
                     >
-                      {pieData.map((_, index) => (
-                        <Cell key={`cell-${index}`} fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]} />
-                      ))}
+                      {pieData
+                        .filter(d => d.value > 0)
+                        .map((_, index) => (
+                          <Cell
+                            key={`cell-${index}`}
+                            fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]}
+                          />
+                        ))}
                     </Pie>
                     <Legend wrapperStyle={{ fontSize: 12 }} />
                     <Tooltip
-                      contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))", fontSize: 12 }}
+                      contentStyle={{
+                        backgroundColor: "hsl(var(--card))",
+                        borderColor: "hsl(var(--border))",
+                        color: "hsl(var(--foreground))",
+                        fontSize: 12,
+                      }}
+                      formatter={(value: number, name: string) =>
+                        value > 0 ? [`${value} issue${value !== 1 ? "s" : ""}`, name] : [null, null]
+                      }
                     />
                   </PieChart>
                 </ResponsiveContainer>
