@@ -4,7 +4,8 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, PieChart, Pie, Cell, Legend,
 } from "recharts";
-import { Download, FileDown, ShieldAlert, Shield, AlertTriangle, Info } from "lucide-react";
+import { Download, FileDown, ShieldAlert, Shield, AlertTriangle, Info, CheckCircle2, Lock } from "lucide-react";
+import { motion } from "framer-motion";
 import { jsPDF } from "jspdf";
 import { format } from "date-fns";
 
@@ -17,16 +18,143 @@ const SEVERITY_COLORS: Record<string, string> = {
 
 const CATEGORY_COLORS = ["#ff2d55", "#f59e0b", "#00e676"];
 
+// ── Certificate Hero ────────────────────────────────────────────────────────
+function CertificateHero({
+  scanDate,
+  score,
+  fileCount,
+  onExportPDF,
+  onExportJSON,
+}: {
+  scanDate: number | null;
+  score: number | null;
+  fileCount: number | null;
+  onExportPDF: (() => void) | null;
+  onExportJSON: (() => void) | null;
+}) {
+  const ready = onExportPDF !== null;
+  const scoreColor =
+    score === null ? "#00e676"
+    : score >= 80 ? "#00e676"
+    : score >= 50 ? "#f59e0b"
+    : "#ff2d55";
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 24 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
+      className="flex flex-col items-center text-center w-full max-w-2xl mx-auto"
+    >
+      {/* Certificate frame */}
+      <div
+        className="relative w-full rounded-2xl border bg-card p-10 mb-8 overflow-hidden"
+        style={{ borderColor: `${scoreColor}30` }}
+      >
+        {/* Ambient glow */}
+        <div
+          className="absolute inset-0 opacity-5 pointer-events-none"
+          style={{ background: `radial-gradient(ellipse at 50% 0%, ${scoreColor}, transparent 70%)` }}
+        />
+
+        {/* Issued by / reference number */}
+        <div className="flex items-center justify-center gap-2 mb-8">
+          <Lock className="h-3 w-3" style={{ color: scoreColor }} />
+          <span className="text-[10px] font-bold tracking-[0.2em] uppercase text-muted-foreground">
+            FinOptic Guard  —  Air-Gapped Security Certificate
+          </span>
+          <Lock className="h-3 w-3" style={{ color: scoreColor }} />
+        </div>
+
+        {/* Shield icon */}
+        <div
+          className="mx-auto w-20 h-20 rounded-full flex items-center justify-center mb-6"
+          style={{ backgroundColor: `${scoreColor}15`, border: `1.5px solid ${scoreColor}40` }}
+        >
+          {ready ? (
+            <CheckCircle2 className="h-10 w-10" style={{ color: scoreColor }} />
+          ) : (
+            <ShieldAlert className="h-10 w-10 opacity-40 text-muted-foreground" />
+          )}
+        </div>
+
+        {/* Headline */}
+        <h1 className="text-3xl sm:text-4xl font-bold tracking-tight mb-3">
+          {ready ? "Your Local Compliance Certificate is Ready." : "No Scan Data Yet."}
+        </h1>
+        <p className="text-muted-foreground text-sm max-w-md mx-auto leading-relaxed">
+          {ready
+            ? "This report was generated entirely within your browser. No file contents, secrets, or telemetry were transmitted to any server."
+            : "Run a scan on the Dashboard to generate your compliance certificate. All analysis happens locally — no data leaves this machine."}
+        </p>
+
+        {/* Scan metadata strip */}
+        {ready && scanDate !== null && score !== null && fileCount !== null && (
+          <div className="mt-8 flex flex-wrap justify-center gap-6">
+            {[
+              { label: "Scan Date", value: format(scanDate, "MMM d, yyyy  HH:mm") },
+              { label: "Files Audited", value: String(fileCount) },
+              { label: "Security Score", value: `${score} / 100`, color: scoreColor },
+            ].map(({ label, value, color }) => (
+              <div key={label} className="flex flex-col items-center gap-1">
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{label}</span>
+                <span
+                  className="text-lg font-bold tabular-nums"
+                  style={color ? { color } : undefined}
+                >
+                  {value}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Separator */}
+        <div className="mt-8 h-px w-full" style={{ background: `linear-gradient(to right, transparent, ${scoreColor}40, transparent)` }} />
+
+        {/* CTA */}
+        <div className="mt-8 flex flex-col items-center gap-3">
+          <motion.button
+            onClick={ready ? onExportPDF! : undefined}
+            disabled={!ready}
+            data-testid="button-export-pdf"
+            whileHover={ready ? { scale: 1.03 } : {}}
+            whileTap={ready ? { scale: 0.97 } : {}}
+            className="relative flex items-center gap-3 px-10 py-4 rounded-xl font-bold text-base tracking-wide transition-all duration-150 disabled:opacity-40 disabled:cursor-not-allowed"
+            style={ready ? {
+              backgroundColor: scoreColor,
+              color: "#0a0a0f",
+              boxShadow: `0 0 32px ${scoreColor}40, 0 4px 24px ${scoreColor}25`,
+            } : { backgroundColor: "#1a1a28", color: "#64748b", border: "1px solid #1e2235" }}
+          >
+            <FileDown className="h-5 w-5 flex-shrink-0" />
+            Download Official PDF
+          </motion.button>
+
+          {ready && onExportJSON && (
+            <button
+              onClick={onExportJSON}
+              data-testid="button-export-json"
+              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <Download className="h-3 w-3" />
+              Export raw JSON
+            </button>
+          )}
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function ReportPage() {
   const { currentScan } = useScanner();
 
   if (!currentScan) {
     return (
       <Layout>
-        <div className="p-8 max-w-6xl mx-auto flex flex-col items-center justify-center min-h-[60vh] text-center">
-          <ShieldAlert className="h-16 w-16 text-muted-foreground mb-4 opacity-30" />
-          <h2 className="text-2xl font-bold mb-2">No Scan Data</h2>
-          <p className="text-muted-foreground">Run a scan on the Dashboard to generate a compliance report.</p>
+        <div className="min-h-screen flex flex-col items-center justify-center px-6 py-16 text-center">
+          <CertificateHero scanDate={null} score={null} fileCount={null} onExportPDF={null} onExportJSON={null} />
         </div>
       </Layout>
     );
@@ -316,34 +444,24 @@ export default function ReportPage() {
 
   return (
     <Layout>
-      <div className="p-8 max-w-6xl mx-auto">
-        {/* Header */}
-        <header className="mb-8 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-4">
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight mb-1">Compliance Report</h1>
-            <p className="text-muted-foreground text-sm">
-              Detailed breakdown of all security findings from the latest scan.
-            </p>
-          </div>
-          <div className="flex flex-col gap-2 items-stretch sm:items-end">
-            <button
-              onClick={handleExportPDF}
-              data-testid="button-export-pdf"
-              className="bg-primary text-primary-foreground hover:bg-primary/80 px-6 py-3 rounded-md font-bold flex items-center gap-2 transition-all duration-150 active:scale-95 shadow-lg shadow-primary/20"
-            >
-              <FileDown className="h-5 w-5" />
-              Generate Certified Compliance Report (PDF)
-            </button>
-            <button
-              onClick={handleExportJSON}
-              data-testid="button-export-json"
-              className="text-xs text-muted-foreground hover:text-foreground flex items-center justify-end gap-1.5 transition-colors"
-            >
-              <Download className="h-3.5 w-3.5" />
-              Download JSON Export
-            </button>
-          </div>
-        </header>
+      <div className="p-6 sm:p-8 max-w-6xl mx-auto">
+        {/* Premium Certificate Hero */}
+        <div className="mb-10">
+          <CertificateHero
+            scanDate={Date.now()}
+            score={currentScan.score}
+            fileCount={currentScan.totalFiles}
+            onExportPDF={handleExportPDF}
+            onExportJSON={handleExportJSON}
+          />
+        </div>
+
+        {/* Section label */}
+        <div className="flex items-center gap-3 mb-6">
+          <div className="h-px flex-1 bg-border" />
+          <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Detailed Findings</span>
+          <div className="h-px flex-1 bg-border" />
+        </div>
 
         {/* Summary Cards */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
