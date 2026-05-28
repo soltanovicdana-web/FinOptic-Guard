@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "FinOptic Guard"
+version = "1.0.0"
+id = "artifacts/finoptic-guard"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 18261
+
+[services.development]
+run = "pnpm --filter @workspace/finoptic-guard run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/finoptic-guard", "run", "build" ]
+publicDir = "artifacts/finoptic-guard/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "18261"
+BASE_PATH = "/"
