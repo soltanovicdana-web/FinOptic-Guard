@@ -176,6 +176,9 @@ export default function ReportPage() {
     .sort((a, b) => b.count - a.count)
     .slice(0, 10);
 
+  const barMaxCount = barData.length > 0 ? Math.max(...barData.map(d => d.count)) : 1;
+  const xAxisTicks = Array.from({ length: barMaxCount + 1 }, (_, i) => i);
+
   const pieData = Object.entries(categoryCount).map(([name, value]) => ({ name, value }));
 
   // ── PDF export ──────────────────────────────────────────────────────────────
@@ -493,21 +496,28 @@ export default function ReportPage() {
             ) : (
               <div className="h-64">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={barData} layout="vertical" margin={{ top: 0, right: 16, left: 8, bottom: 0 }}>
+                  <BarChart data={barData} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
-                    <XAxis type="number" stroke="hsl(var(--muted-foreground))" tick={{ fontSize: 11 }} allowDecimals={false} />
+                    <XAxis
+                      type="number"
+                      stroke="hsl(var(--muted-foreground))"
+                      tick={{ fontSize: 11 }}
+                      allowDecimals={false}
+                      ticks={xAxisTicks}
+                      domain={[0, barMaxCount]}
+                    />
                     <YAxis
                       dataKey="name"
                       type="category"
-                      width={90}
+                      width={160}
                       stroke="hsl(var(--muted-foreground))"
                       tick={{ fontSize: 10 }}
-                      tickFormatter={(v: string) => v.length > 14 ? "…" + v.slice(-13) : v}
+                      tickFormatter={(v: string) => v.length > 22 ? "…" + v.slice(-21) : v}
                     />
                     <Tooltip
                       contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))", fontSize: 12 }}
                     />
-                    <Bar dataKey="count" fill="#ff2d55" radius={[0, 4, 4, 0]} label={false} />
+                    <Bar dataKey="count" fill="#ff2d55" radius={[0, 4, 4, 0]} label={false} maxBarSize={40} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
