@@ -184,45 +184,79 @@ export default function ReportPage() {
   // ── PDF export ──────────────────────────────────────────────────────────────
   const handleExportPDF = () => {
     const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
-    const PAGE_W = 210;
-    const PAGE_H = 297;
-    const MARGIN = 14;
+    const PAGE_W  = 210;
+    const PAGE_H  = 297;
+    const MARGIN  = 14;
     const CONTENT_W = PAGE_W - MARGIN * 2;
 
-    // ── Helper: add footer on every page ──
+    // ── Dark palette ──────────────────────────────────────────────────────────
+    const C = {
+      pageBg:       [10,  10,  20]  as [number,number,number], // near-black obsidian
+      surface:      [19,  19,  32]  as [number,number,number], // card surface
+      surfaceAlt:   [24,  24,  40]  as [number,number,number], // alternate row
+      headerBar:    [8,   8,   16]  as [number,number,number], // top header
+      tableHeader:  [14,  14,  26]  as [number,number,number], // column header row
+      border:       [36,  38,  60]  as [number,number,number], // divider lines
+      textPrimary:  [238, 240, 248] as [number,number,number], // crisp white
+      textSecond:   [148, 163, 184] as [number,number,number], // slate-400
+      textMuted:    [90,  100, 130] as [number,number,number], // muted slate
+      green:        [0,   230, 118] as [number,number,number], // neon green
+      colHeader:    [180, 190, 210] as [number,number,number], // table col labels
+    };
+
+    // ── Helper: paint dark background on current page ─────────────────────────
+    const fillPageBg = () => {
+      doc.setFillColor(...C.pageBg);
+      doc.rect(0, 0, PAGE_W, PAGE_H, "F");
+    };
+
+    // ── Helper: footer ────────────────────────────────────────────────────────
     const addFooter = (pageNum: number, totalPages: number) => {
+      doc.setDrawColor(...C.border);
+      doc.line(MARGIN, PAGE_H - 10, PAGE_W - MARGIN, PAGE_H - 10);
       doc.setFontSize(7);
       doc.setFont("helvetica", "normal");
-      doc.setTextColor(140, 140, 140);
+      doc.setTextColor(...C.textMuted);
       doc.text(
         `Generated locally by FinOptic Guard  |  No data was transmitted  |  Page ${pageNum} of ${totalPages}`,
         MARGIN,
-        PAGE_H - 6,
+        PAGE_H - 5,
       );
-      doc.line(MARGIN, PAGE_H - 10, PAGE_W - MARGIN, PAGE_H - 10);
     };
 
-    // ── Page 1: Header + Summary ──
-    // Dark header bar
-    doc.setFillColor(10, 10, 15);
-    doc.rect(0, 0, PAGE_W, 40, "F");
+    // ── Helper: new page with dark bg ─────────────────────────────────────────
+    const newPage = () => {
+      doc.addPage();
+      fillPageBg();
+    };
+
+    // ══ PAGE 1 ════════════════════════════════════════════════════════════════
+    fillPageBg();
+
+    // Header bar
+    doc.setFillColor(...C.headerBar);
+    doc.rect(0, 0, PAGE_W, 44, "F");
+
+    // Neon green left accent stripe in header
+    doc.setFillColor(...C.green);
+    doc.rect(0, 0, 3, 44, "F");
 
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(18);
-    doc.setTextColor(0, 230, 118);   // neon green
-    doc.text("FinOptic Guard", MARGIN, 17);
+    doc.setFontSize(20);
+    doc.setTextColor(...C.green);
+    doc.text("FinOptic Guard", MARGIN + 2, 18);
 
     doc.setFontSize(9);
-    doc.setTextColor(180, 180, 180);
-    doc.text("AI Security & Data Privacy Compliance Report", MARGIN, 25);
-    doc.setTextColor(100, 100, 120);
-    doc.text("Air-gapped  |  Zero Telemetry  |  100% Local Processing", MARGIN, 32);
+    doc.setTextColor(...C.textSecond);
+    doc.text("AI Security & Data Privacy Compliance Report", MARGIN + 2, 27);
+    doc.setTextColor(...C.textMuted);
+    doc.text("Air-gapped  |  Zero Telemetry  |  100% Local Processing", MARGIN + 2, 34);
 
-    // Scan metadata
-    let y = 52;
-    doc.setFontSize(9);
+    // ── Scan metadata ──
+    let y = 56;
+    doc.setFontSize(8.5);
     doc.setFont("helvetica", "normal");
-    doc.setTextColor(80, 80, 80);
+    doc.setTextColor(...C.textSecond);
     doc.text(`Report Generated : ${format(new Date(), "PPpp")}`, MARGIN, y);
     y += 6;
     doc.text(`Files Scanned   : ${currentScan.totalFiles}`, MARGIN, y);
@@ -230,20 +264,20 @@ export default function ReportPage() {
     doc.text(`Lines Analyzed  : ${currentScan.totalLines.toLocaleString()}`, MARGIN, y);
     y += 6;
 
-    // Security Score badge
     const scoreColor: [number, number, number] =
-      currentScan.score >= 80 ? [0, 200, 100]
+      currentScan.score >= 80 ? [0, 210, 100]
       : currentScan.score >= 50 ? [220, 150, 0]
-      : [220, 40, 60];
+      : [220, 45, 65];
+
     doc.setFont("helvetica", "bold");
-    doc.setFontSize(9);
+    doc.setFontSize(8.5);
     doc.setTextColor(...scoreColor);
     doc.text(`Security Score  : ${currentScan.score} / 100`, MARGIN, y);
-    y += 12;
+    y += 14;
 
-    // Severity summary boxes
+    // ── Severity summary boxes ──
     const STATUSES = [
-      { label: "Critical", key: "critical", color: [255, 45, 85] as [number,number,number] },
+      { label: "Critical", key: "critical", color: [255, 45, 85]  as [number,number,number] },
       { label: "High",     key: "high",     color: [245, 158, 11] as [number,number,number] },
       { label: "Medium",   key: "medium",   color: [59, 130, 246] as [number,number,number] },
       { label: "Low",      key: "low",      color: [107, 114, 128] as [number,number,number] },
@@ -251,137 +285,140 @@ export default function ReportPage() {
     const BOX_W = (CONTENT_W - 9) / 4;
     STATUSES.forEach(({ label, key, color }, i) => {
       const bx = MARGIN + i * (BOX_W + 3);
-      doc.setFillColor(245, 245, 248);
-      doc.roundedRect(bx, y, BOX_W, 18, 2, 2, "F");
-      doc.setFontSize(14);
+      // Dark card background
+      doc.setFillColor(...C.surface);
+      doc.roundedRect(bx, y, BOX_W, 20, 2, 2, "F");
+      // Colored top accent bar
+      doc.setFillColor(...color);
+      doc.roundedRect(bx, y, BOX_W, 2.5, 1, 1, "F");
+      // Count
+      doc.setFontSize(15);
       doc.setFont("helvetica", "bold");
       doc.setTextColor(...color);
-      doc.text(String(severityCount[key] ?? 0), bx + BOX_W / 2, y + 10, { align: "center" });
-      doc.setFontSize(7);
+      doc.text(String(severityCount[key] ?? 0), bx + BOX_W / 2, y + 12, { align: "center" });
+      // Label
+      doc.setFontSize(6.5);
       doc.setFont("helvetica", "normal");
-      doc.setTextColor(100, 100, 100);
-      doc.text(label, bx + BOX_W / 2, y + 16, { align: "center" });
+      doc.setTextColor(...C.textMuted);
+      doc.text(label.toUpperCase(), bx + BOX_W / 2, y + 18, { align: "center" });
     });
-    y += 28;
+    y += 30;
 
-    // Section divider
-    doc.setDrawColor(220, 220, 230);
+    // Divider
+    doc.setDrawColor(...C.border);
     doc.line(MARGIN, y, PAGE_W - MARGIN, y);
-    y += 8;
+    y += 10;
 
     // ── Findings Table ──
     doc.setFontSize(11);
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(20, 20, 30);
+    doc.setTextColor(...C.textPrimary);
     doc.text("Security Findings", MARGIN, y);
     y += 8;
 
-    // Table header row
     const COL = {
-      sev:  { x: MARGIN,      w: 20 },
-      file: { x: MARGIN + 20, w: 42 },
-      line: { x: MARGIN + 62, w: 12 },
-      rule: { x: MARGIN + 74, w: 60 },
+      sev:  { x: MARGIN,       w: 20 },
+      file: { x: MARGIN + 20,  w: 44 },
+      line: { x: MARGIN + 64,  w: 12 },
+      rule: { x: MARGIN + 76,  w: 58 },
       cat:  { x: MARGIN + 134, w: 28 },
     };
     const ROW_H = 7;
 
     const drawTableHeader = (startY: number) => {
-      doc.setFillColor(20, 20, 30);
+      doc.setFillColor(...C.tableHeader);
       doc.rect(MARGIN, startY, CONTENT_W, ROW_H, "F");
-      doc.setFontSize(7);
+      doc.setFontSize(6.5);
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(200, 200, 210);
-      doc.text("SEVERITY",  COL.sev.x  + 1, startY + 5);
-      doc.text("FILE",      COL.file.x + 1, startY + 5);
-      doc.text("LINE",      COL.line.x + 1, startY + 5);
-      doc.text("RULE",      COL.rule.x + 1, startY + 5);
-      doc.text("CATEGORY",  COL.cat.x  + 1, startY + 5);
+      doc.setTextColor(...C.colHeader);
+      doc.text("SEVERITY",  COL.sev.x  + 1, startY + 4.8);
+      doc.text("FILE",      COL.file.x + 1, startY + 4.8);
+      doc.text("LINE",      COL.line.x + 1, startY + 4.8);
+      doc.text("RULE",      COL.rule.x + 1, startY + 4.8);
+      doc.text("CATEGORY",  COL.cat.x  + 1, startY + 4.8);
       return startY + ROW_H + 1;
     };
 
     y = drawTableHeader(y);
 
     let pageNum = 1;
-    // We'll add pages as needed; track them
-    const pages = [pageNum];
 
     if (currentScan.issues.length === 0) {
       doc.setFontSize(9);
       doc.setFont("helvetica", "italic");
-      doc.setTextColor(100, 180, 100);
+      doc.setTextColor(...C.green);
       doc.text("No issues detected. Your code is clean.", MARGIN + 2, y + 6);
       y += 14;
     } else {
       currentScan.issues.forEach((issue, idx) => {
-        // Check if we need a new page (leave room for footer)
         if (y + ROW_H > PAGE_H - 18) {
-          addFooter(pageNum, 0); // placeholder total
-          doc.addPage();
+          addFooter(pageNum, 0);
+          newPage();
           pageNum++;
-          pages.push(pageNum);
           y = 20;
           y = drawTableHeader(y);
         }
 
-        // Alternating row background
+        // Alternating dark row backgrounds
         if (idx % 2 === 0) {
-          doc.setFillColor(248, 248, 252);
-          doc.rect(MARGIN, y, CONTENT_W, ROW_H, "F");
+          doc.setFillColor(...C.surface);
+        } else {
+          doc.setFillColor(...C.surfaceAlt);
         }
+        doc.rect(MARGIN, y, CONTENT_W, ROW_H, "F");
 
-        // Severity left-stripe
+        // Severity left-stripe (colored accent)
         const sc = SEVERITY_COLORS[issue.severity] || "#999";
-        const [sr, sg, sb] = [
-          parseInt(sc.slice(1, 3), 16),
-          parseInt(sc.slice(3, 5), 16),
-          parseInt(sc.slice(5, 7), 16),
-        ];
+        const sr = parseInt(sc.slice(1, 3), 16);
+        const sg = parseInt(sc.slice(3, 5), 16);
+        const sb = parseInt(sc.slice(5, 7), 16);
         doc.setFillColor(sr, sg, sb);
         doc.rect(MARGIN, y, 2, ROW_H, "F");
 
         doc.setFontSize(6.5);
         doc.setFont("helvetica", "bold");
         doc.setTextColor(sr, sg, sb);
-        doc.text(issue.severity.toUpperCase(), COL.sev.x + 3, y + 4.5);
+        doc.text(issue.severity.toUpperCase(), COL.sev.x + 3, y + 4.8);
 
         doc.setFont("helvetica", "normal");
-        doc.setTextColor(40, 40, 50);
+        doc.setTextColor(...C.textPrimary);
 
-        const fileLabel = issue.file.length > 22 ? "…" + issue.file.slice(-21) : issue.file;
-        doc.text(fileLabel, COL.file.x + 1, y + 4.5);
-        doc.text(String(issue.line), COL.line.x + 1, y + 4.5);
+        const fileLabel = issue.file.length > 24 ? "…" + issue.file.slice(-23) : issue.file;
+        doc.text(fileLabel, COL.file.x + 1, y + 4.8);
+        doc.text(String(issue.line), COL.line.x + 1, y + 4.8);
 
+        doc.setTextColor(...C.textSecond);
         const ruleLabel = issue.ruleName.length > 38 ? issue.ruleName.slice(0, 37) + "…" : issue.ruleName;
-        doc.text(ruleLabel, COL.rule.x + 1, y + 4.5);
-        doc.text(issue.category, COL.cat.x + 1, y + 4.5);
+        doc.text(ruleLabel, COL.rule.x + 1, y + 4.8);
+
+        doc.setTextColor(...C.textMuted);
+        doc.text(issue.category, COL.cat.x + 1, y + 4.8);
 
         y += ROW_H;
       });
     }
 
-    y += 10;
+    // ── 30-unit gap between table and Remediation section ─────────────────────
+    y += 30;
 
-    // ── Remediation Guidance Section ──
+    // ── Remediation Summary ───────────────────────────────────────────────────
     if (y + 30 > PAGE_H - 18) {
       addFooter(pageNum, 0);
-      doc.addPage();
+      newPage();
       pageNum++;
-      pages.push(pageNum);
       y = 20;
     }
 
-    doc.setDrawColor(220, 220, 230);
+    doc.setDrawColor(...C.border);
     doc.line(MARGIN, y, PAGE_W - MARGIN, y);
-    y += 8;
+    y += 10;
 
     doc.setFontSize(11);
     doc.setFont("helvetica", "bold");
-    doc.setTextColor(20, 20, 30);
+    doc.setTextColor(...C.textPrimary);
     doc.text("Remediation Summary", MARGIN, y);
-    y += 8;
+    y += 10;
 
-    // Show unique fix messages per rule (deduplicated)
     const seen = new Set<string>();
     for (const issue of currentScan.issues) {
       if (seen.has(issue.ruleName)) continue;
@@ -389,36 +426,34 @@ export default function ReportPage() {
 
       if (y + 16 > PAGE_H - 18) {
         addFooter(pageNum, 0);
-        doc.addPage();
+        newPage();
         pageNum++;
-        pages.push(pageNum);
         y = 20;
       }
 
       doc.setFontSize(7.5);
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(30, 30, 40);
+      doc.setTextColor(...C.textPrimary);
       doc.text(`• ${issue.ruleName}`, MARGIN, y);
-      y += 5;
+      y += 5.5;
 
       doc.setFont("helvetica", "normal");
-      doc.setTextColor(80, 80, 90);
+      doc.setTextColor(...C.textSecond);
       const fixLines = doc.splitTextToSize(issue.fix, CONTENT_W - 6);
       for (const fl of fixLines) {
         if (y + 5 > PAGE_H - 18) {
           addFooter(pageNum, 0);
-          doc.addPage();
+          newPage();
           pageNum++;
-          pages.push(pageNum);
           y = 20;
         }
         doc.text(fl, MARGIN + 4, y);
         y += 4.5;
       }
-      y += 3;
+      y += 4;
     }
 
-    // ── Add footer to all pages with correct total ──
+    // ── Stamp footers on every page ───────────────────────────────────────────
     const totalPages = pageNum;
     for (let p = 1; p <= totalPages; p++) {
       doc.setPage(p);
