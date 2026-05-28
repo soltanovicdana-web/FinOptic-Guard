@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShieldCheck, LayoutDashboard, FileText, History } from "lucide-react";
-import { useScanner } from "../hooks/use-scanner";
+import { useScanner, ScanHistoryItem } from "../hooks/use-scanner";
 import { format } from "date-fns";
 
 function HamburgerIcon({ open }: { open: boolean }) {
@@ -30,11 +30,15 @@ function HamburgerIcon({ open }: { open: boolean }) {
 function SidebarContents({
   location,
   history,
+  activeScanId,
   onNavClick,
+  onScanItemClick,
 }: {
   location: string;
-  history: ReturnType<typeof useScanner>["history"];
+  history: ScanHistoryItem[];
+  activeScanId: string | null;
   onNavClick?: () => void;
+  onScanItemClick?: (scan: ScanHistoryItem) => void;
 }) {
   return (
     <>
@@ -95,34 +99,43 @@ function SidebarContents({
             {history.length === 0 ? (
               <div className="px-3 py-2 text-xs text-muted-foreground/50">No history yet</div>
             ) : (
-              history.map((scan) => (
-                <div
-                  key={scan.id}
-                  className="px-3 py-2 rounded-md hover:bg-accent/50 cursor-default"
-                  data-testid={`history-item-${scan.id}`}
-                >
-                  <div className="flex justify-between items-center mb-1">
-                    <span className="text-xs text-muted-foreground">
-                      {format(scan.timestamp, "MMM d, HH:mm")}
-                    </span>
-                    <span
-                      className={`text-xs font-bold ${
-                        scan.score >= 80
-                          ? "text-primary"
-                          : scan.score >= 50
-                          ? "text-warning"
-                          : "text-destructive"
-                      }`}
-                    >
-                      {scan.score}/100
-                    </span>
-                  </div>
-                  <div className="text-[10px] text-muted-foreground flex gap-2">
-                    <span>{scan.fileCount} files</span>
-                    <span>{scan.issueCount} issues</span>
-                  </div>
-                </div>
-              ))
+              history.map((scan) => {
+                const isActive = scan.id === activeScanId;
+                return (
+                  <button
+                    key={scan.id}
+                    type="button"
+                    onClick={() => onScanItemClick?.(scan)}
+                    data-testid={`history-item-${scan.id}`}
+                    className={`w-full text-left px-3 py-2 rounded-md transition-colors cursor-pointer ${
+                      isActive
+                        ? "bg-primary/15 border border-primary/30 ring-1 ring-primary/20"
+                        : "hover:bg-accent/50 border border-transparent"
+                    }`}
+                  >
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`text-xs ${isActive ? "text-foreground" : "text-muted-foreground"}`}>
+                        {format(scan.timestamp, "MMM d, HH:mm")}
+                      </span>
+                      <span
+                        className={`text-xs font-bold ${
+                          scan.score >= 80
+                            ? "text-primary"
+                            : scan.score >= 50
+                            ? "text-warning"
+                            : "text-destructive"
+                        }`}
+                      >
+                        {scan.score}/100
+                      </span>
+                    </div>
+                    <div className="text-[10px] text-muted-foreground flex gap-2">
+                      <span>{scan.fileCount} files</span>
+                      <span>{scan.issueCount} issues</span>
+                    </div>
+                  </button>
+                );
+              })
             )}
           </div>
         </div>
@@ -132,8 +145,8 @@ function SidebarContents({
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
-  const [location] = useLocation();
-  const { history, loadHistory } = useScanner();
+  const [location, navigate] = useLocation();
+  const { history, activeScanId, restoreScan, loadHistory } = useScanner();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   useEffect(() => {
@@ -157,12 +170,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
     };
   }, [mobileOpen]);
 
+  const handleScanItemClick = (scan: ScanHistoryItem) => {
+    restoreScan(scan);
+    navigate("/");
+    setMobileOpen(false);
+  };
+
   return (
     <div className="flex h-screen bg-background text-foreground overflow-hidden">
 
       {/* ── Desktop sidebar (md+) ─────────────────────────────────────── */}
       <aside className="hidden md:flex w-64 border-r border-border bg-card flex-col flex-shrink-0">
-        <SidebarContents location={location} history={history} />
+        <SidebarContents
+          location={location}
+          history={history}
+          activeScanId={activeScanId}
+          onScanItemClick={handleScanItemClick}
+        />
       </aside>
 
       {/* ── Mobile overlay backdrop ───────────────────────────────────── */}
@@ -194,7 +218,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
             <SidebarContents
               location={location}
               history={history}
+              activeScanId={activeScanId}
               onNavClick={() => setMobileOpen(false)}
+              onScanItemClick={handleScanItemClick}
             />
           </motion.aside>
         )}

@@ -1,12 +1,12 @@
 import { useState, useRef } from "react";
-import { UploadCloud, FileCode, FolderOpen } from "lucide-react";
+import { UploadCloud, FileCode, FolderOpen, RotateCcw } from "lucide-react";
 import { useScanner } from "../hooks/use-scanner";
 
 export function DropZone() {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const folderInputRef = useRef<HTMLInputElement>(null);
-  const { startScan, isScanning } = useScanner();
+  const { startScan, isScanning, currentScan, clearHistory } = useScanner();
 
   const handleDragOver = (e: React.DragEvent) => {
     e.preventDefault();
@@ -63,7 +63,7 @@ export function DropZone() {
           No data ever leaves this machine.
         </p>
         
-        <div className="flex gap-3 relative z-10">
+        <div className="flex flex-wrap justify-center gap-3 relative z-10">
           <button 
             onClick={() => fileInputRef.current?.click()}
             data-testid="button-select-files"
@@ -78,6 +78,15 @@ export function DropZone() {
           >
             <FolderOpen className="h-4 w-4" /> Select Directory
           </button>
+          {currentScan && (
+            <button
+              onClick={clearHistory}
+              data-testid="button-clear-scan"
+              className="px-4 py-2 bg-destructive/10 text-destructive hover:bg-destructive/20 rounded-md text-sm font-medium transition-colors flex items-center gap-2 border border-destructive/30"
+            >
+              <RotateCcw className="h-4 w-4" /> Reset Scan
+            </button>
+          )}
         </div>
 
         <div className="mt-6 flex flex-wrap justify-center gap-2">

@@ -12,58 +12,66 @@ export interface ScanHistoryItem {
 
 interface ScannerState {
   currentScan: ScanResult | null;
+  activeScanId: string | null;
   isScanning: boolean;
   history: ScanHistoryItem[];
   startScan: (files: File[]) => Promise<void>;
+  restoreScan: (item: ScanHistoryItem) => void;
   loadHistory: () => void;
   clearHistory: () => void;
 }
 
 export const useScanner = create<ScannerState>((set, get) => ({
   currentScan: null,
+  activeScanId: null,
   isScanning: false,
   history: [],
 
   startScan: async (files: File[]) => {
     set({ isScanning: true });
-    
+
     // Simulate slight delay for dramatic effect / progress bar
     await new Promise((resolve) => setTimeout(resolve, 800));
 
     const result = await scanFiles(files);
-    
+
     const historyItem: ScanHistoryItem = {
       id: crypto.randomUUID(),
       timestamp: Date.now(),
       fileCount: result.totalFiles,
       score: result.score,
       issueCount: result.issues.length,
-      result
+      result,
     };
 
     const newHistory = [historyItem, ...get().history].slice(0, 5);
     localStorage.setItem("finoptic_scan_history", JSON.stringify(newHistory));
 
-    set({ currentScan: result, isScanning: false, history: newHistory });
+    set({ currentScan: result, activeScanId: historyItem.id, isScanning: false, history: newHistory });
+  },
+
+  restoreScan: (item: ScanHistoryItem) => {
+    set({ currentScan: item.result, activeScanId: item.id });
   },
 
   loadHistory: () => {
     const stored = localStorage.getItem("finoptic_scan_history");
     if (stored) {
       try {
-        const parsed = JSON.parse(stored);
-        set({ history: parsed });
+        const parsed: ScanHistoryItem[] = JSON.parse(stored);
         if (parsed.length > 0) {
-          set({ currentScan: parsed[0].result });
+          set({ history: parsed, currentScan: parsed[0].result, activeScanId: parsed[0].id });
+        } else {
+          set({ history: parsed });
         }
-      } catch (e) {
-        console.error("Failed to parse history", e);
+      } catch {
+        // corrupted storage — ignore
       }
     }
   },
 
   clearHistory: () => {
     localStorage.removeItem("finoptic_scan_history");
-    set({ history: [], currentScan: null });
-  }
+    set({ history: [], currentScan: null, activeScanId: null });
+  },
 }));
