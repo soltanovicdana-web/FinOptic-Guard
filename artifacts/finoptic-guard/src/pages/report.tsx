@@ -527,12 +527,12 @@ export default function ReportPage() {
               Top Files by Issue Count
             </h3>
             {barData.length === 0 ? (
-              <div className="h-64 flex items-center justify-center text-muted-foreground text-sm">No issues found</div>
+              <div className="h-40 flex items-center justify-center text-muted-foreground text-sm">No issues found</div>
             ) : (
-              <div className="h-64">
+              <div style={{ height: Math.min(300, Math.max(90, barData.length * 48 + 36)) }}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={barData} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} />
+                  <BarChart data={barData} layout="vertical" margin={{ top: 4, right: 16, left: 0, bottom: 4 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" horizontal={false} vertical={true} />
                     <XAxis
                       type="number"
                       stroke="hsl(var(--muted-foreground))"
@@ -552,7 +552,7 @@ export default function ReportPage() {
                     <Tooltip
                       contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", color: "hsl(var(--foreground))", fontSize: 12 }}
                     />
-                    <Bar dataKey="count" fill="#ff2d55" radius={[0, 4, 4, 0]} label={false} maxBarSize={40} />
+                    <Bar dataKey="count" fill="#ff2d55" radius={[0, 4, 4, 0]} label={false} maxBarSize={36} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
