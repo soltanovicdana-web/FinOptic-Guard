@@ -1,9 +1,5 @@
 import { Layout } from "../components/layout";
 import { useScanner } from "../hooks/use-scanner";
-import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, PieChart, Pie, Cell, Legend,
-} from "recharts";
 import { Download, FileDown, ShieldAlert, Shield, AlertTriangle, Info, CheckCircle2, Lock } from "lucide-react";
 import { motion } from "framer-motion";
 import { jsPDF } from "jspdf";
@@ -16,7 +12,6 @@ const SEVERITY_COLORS: Record<string, string> = {
   low:      "#6b7280",
 };
 
-const CATEGORY_COLORS = ["#ff2d55", "#f59e0b", "#00e676"];
 
 // ── Certificate Hero ────────────────────────────────────────────────────────
 function CertificateHero({
@@ -160,26 +155,11 @@ export default function ReportPage() {
     );
   }
 
-  // ── Chart data ─────────────────────────────────────────────────────────────
-  const fileIssueCount: Record<string, number> = {};
-  const categoryCount: Record<string, number> = {};
+  // ── Severity counts (used by summary cards and PDF) ──────────────────────
   const severityCount: Record<string, number> = { critical: 0, high: 0, medium: 0, low: 0 };
-
   for (const issue of currentScan.issues) {
-    fileIssueCount[issue.file] = (fileIssueCount[issue.file] || 0) + 1;
-    categoryCount[issue.category] = (categoryCount[issue.category] || 0) + 1;
     severityCount[issue.severity] = (severityCount[issue.severity] || 0) + 1;
   }
-
-  const barData = Object.entries(fileIssueCount)
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count)
-    .slice(0, 10);
-
-  const barMaxCount = barData.length > 0 ? Math.max(...barData.map(d => d.count)) : 1;
-  const xAxisTicks = Array.from({ length: barMaxCount + 1 }, (_, i) => i);
-
-  const pieData = Object.entries(categoryCount).map(([name, value]) => ({ name, value }));
 
   // ── PDF export ──────────────────────────────────────────────────────────────
   const handleExportPDF = () => {
@@ -517,120 +497,6 @@ export default function ReportPage() {
               <div className={`text-3xl font-bold tabular-nums ${color}`}>{value}</div>
             </div>
           ))}
-        </div>
-
-        {/* Charts */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-          {/* Bar chart */}
-          <div className="bg-card border border-border rounded-xl p-6">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-6">
-              Top Files by Issue Count
-            </h3>
-            {barData.length === 0 ? (
-              <div className="h-40 flex items-center justify-center text-muted-foreground text-sm">No issues found</div>
-            ) : (
-              <div style={{ height: Math.min(300, Math.max(90, barData.length * 48 + 36)) }}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={barData}
-                    layout="vertical"
-                    margin={{ top: 4, right: 20, left: 8, bottom: 4 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      stroke="hsl(var(--border))"
-                      horizontal={false}
-                      vertical={true}
-                    />
-                    <XAxis
-                      type="number"
-                      stroke="hsl(var(--muted-foreground))"
-                      tick={{ fontSize: 11 }}
-                      allowDecimals={false}
-                      ticks={xAxisTicks}
-                      domain={[0, barMaxCount]}
-                    />
-                    <YAxis
-                      dataKey="name"
-                      type="category"
-                      width={175}
-                      stroke="hsl(var(--muted-foreground))"
-                      tick={{ fontSize: 10 }}
-                      tickFormatter={(v: string) =>
-                        v.length > 20 ? v.slice(0, 20) + "..." : v
-                      }
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        borderColor: "hsl(var(--border))",
-                        color: "hsl(var(--foreground))",
-                        fontSize: 12,
-                      }}
-                      formatter={(value: number, _name: string, props: { payload?: { name?: string } }) => [
-                        `${value} issue${value !== 1 ? "s" : ""}`,
-                        props.payload?.name ?? "",
-                      ]}
-                    />
-                    <Bar
-                      dataKey="count"
-                      fill="#ff2d55"
-                      radius={[0, 4, 4, 0]}
-                      label={false}
-                      maxBarSize={36}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </div>
-
-          {/* Pie chart */}
-          <div className="bg-card border border-border rounded-xl p-6">
-            <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-6">
-              Issues by Category
-            </h3>
-            {pieData.filter(d => d.value > 0).length === 0 ? (
-              <div className="h-64 flex items-center justify-center text-muted-foreground text-sm">No issues found</div>
-            ) : (
-              <div className="h-64">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={pieData.filter(d => d.value > 0)}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={55}
-                      outerRadius={80}
-                      paddingAngle={4}
-                      dataKey="value"
-                    >
-                      {pieData
-                        .filter(d => d.value > 0)
-                        .map((_, index) => (
-                          <Cell
-                            key={`cell-${index}`}
-                            fill={CATEGORY_COLORS[index % CATEGORY_COLORS.length]}
-                          />
-                        ))}
-                    </Pie>
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "hsl(var(--card))",
-                        borderColor: "hsl(var(--border))",
-                        color: "hsl(var(--foreground))",
-                        fontSize: 12,
-                      }}
-                      formatter={(value: number, name: string) =>
-                        value > 0 ? [`${value} issue${value !== 1 ? "s" : ""}`, name] : [null, null]
-                      }
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-            )}
-          </div>
         </div>
 
         {/* Full Issues Table */}
