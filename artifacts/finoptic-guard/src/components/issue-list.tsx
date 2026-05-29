@@ -1,12 +1,21 @@
 import { useState } from "react";
 import { useScanner, Issue, Severity } from "../hooks/use-scanner";
-import { AlertCircle, ChevronDown, ChevronUp, CheckCircle2 } from "lucide-react";
+import { AlertCircle, ChevronDown, ChevronUp, CheckCircle2, Copy, Check } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { generateSafeMockCode } from "../lib/mock-code";
 
 export function IssueList() {
   const { currentScan } = useScanner();
   const [filter, setFilter] = useState<Severity | "all">("all");
   const [expandedIssues, setExpandedIssues] = useState<Set<string>>(new Set());
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const handleCopy = (id: string, code: string) => {
+    navigator.clipboard.writeText(code).then(() => {
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 2000);
+    });
+  };
 
   if (!currentScan) return null;
 
@@ -110,20 +119,57 @@ export function IssueList() {
                   {isExpanded ? <ChevronUp className="h-4 w-4 text-muted-foreground" /> : <ChevronDown className="h-4 w-4 text-muted-foreground" />}
                 </div>
 
-                {isExpanded && (
-                  <div className="px-4 pb-4 pt-2 border-t border-border bg-black/20">
-                    <div className="mb-3">
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold block mb-1">Snippet</span>
-                      <pre className="bg-background border border-border rounded p-3 overflow-x-auto text-xs font-mono text-destructive">
-                        <code>{issue.lineContent}</code>
-                      </pre>
+                {isExpanded && (() => {
+                  const safeCode = generateSafeMockCode(issue);
+                  const copyId = `${id}-safe`;
+                  const isCopied = copiedId === copyId;
+                  return (
+                    <div className="px-4 pb-4 pt-2 border-t border-border bg-black/20">
+                      {/* Detected snippet */}
+                      <div className="mb-4">
+                        <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold block mb-1.5">Detected Snippet</span>
+                        <pre className="bg-background border border-border rounded p-3 overflow-x-auto text-xs font-mono text-destructive leading-relaxed">
+                          <code>{issue.lineContent}</code>
+                        </pre>
+                      </div>
+
+                      {/* Remediation guidance */}
+                      <div className={safeCode ? "mb-4" : ""}>
+                        <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold block mb-1.5">Remediation</span>
+                        <p className="text-sm text-foreground/80 leading-relaxed">{issue.fix}</p>
+                      </div>
+
+                      {/* Safe mock code block */}
+                      {safeCode && (
+                        <div>
+                          <div className="flex items-center justify-between mb-1.5">
+                            <span className="text-[10px] text-primary uppercase tracking-widest font-semibold">
+                              Generated Safe Code
+                            </span>
+                            <button
+                              onClick={() => handleCopy(copyId, safeCode)}
+                              className={`flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-semibold transition-all ${
+                                isCopied
+                                  ? "bg-primary/20 text-primary border border-primary/30"
+                                  : "bg-secondary text-muted-foreground border border-border hover:border-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              {isCopied
+                                ? <><Check className="h-3 w-3" /> Copied</>
+                                : <><Copy className="h-3 w-3" /> Copy</>
+                              }
+                            </button>
+                          </div>
+                          <div className="relative">
+                            <pre className="bg-background border border-primary/20 rounded p-3 overflow-x-auto text-xs font-mono text-primary leading-relaxed">
+                              <code>{safeCode}</code>
+                            </pre>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <div>
-                      <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-semibold block mb-1">Remediation</span>
-                      <p className="text-sm text-primary font-medium">{issue.fix}</p>
-                    </div>
-                  </div>
-                )}
+                  );
+                })()}
               </motion.div>
             );
           })}
